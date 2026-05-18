@@ -1,1 +1,6 @@
-asdsdasdas
+Programa ErrorAsignacion
+Variables
+    Entero x;
+Inicio
+    x = ;
+Fin FinPrograma

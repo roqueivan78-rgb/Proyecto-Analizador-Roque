@@ -1,0 +1,4 @@
+Programa Corto
+Inicio
+    Mostrar(100);
+Fin FinPrograma

@@ -1,1 +1,11 @@
-dasd
+Programa ProgramaMinimo
+Variables
+    Entero x, y;
+    Real resultado;
+Inicio
+    x = 10;
+    y = 5;
+    resultado = (x + y) * 2;
+Fin FinPrograma
+
+

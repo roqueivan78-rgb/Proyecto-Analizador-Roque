@@ -1,8 +1,0 @@
-Programa Basico
-Variables
-Entero 
-Inicio
-x = 10;
-Mostrar(x);
-Fin
-FinPrograma
