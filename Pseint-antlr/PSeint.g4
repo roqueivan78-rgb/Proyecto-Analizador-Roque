@@ -1,8 +1,6 @@
-grammar PSeInt ;
+grammar PSeint ;
 
-// =================================================================
-// REGLAS DEL PARSER 
-// =================================================================
+// ============ REGLAS DEL PARSER (Sintáctico) ============
 
 programa
     : PROGRAMA ID declaraciones? INICIO instruccion* FIN FIN_PROGRAMA EOF
@@ -17,16 +15,14 @@ declaracion
     ;
 
 tipo
-    : ENTERO
-    | REAL
-    | CADENA
-    | BOOLEANO
+    : ENTERO | REAL | CADENA | BOOLEANO
     ;
 
 instruccion
-    : asignacion                 # InstAsignacion  
-    | condicional               # InstCondicional
+    : asignacion                 # InstAsignacion
+    | condicional                # InstCondicional
     | frase_control PUNTO_COMA   # InstFraseControl
+    | accion_salida              # InstSalida         
     ;
 
 asignacion
@@ -37,6 +33,11 @@ condicional
     : SI PAR_IZQ condicion PAR_DER ENTONCES instruccion* (SINO instruccion*)? FIN_SI
     ;
 
+// Esta es la nueva regla que define formalmente la acción tras ser derivada
+accion_salida
+    : MOSTRAR PAR_IZQ expresion PAR_DER PUNTO_COMA
+    ;
+
 frase_control
     : INTENTO_HORARIO        # ErrorHorario
     | BLOQUEO_TARJETA        # ErrorBloqueo
@@ -45,99 +46,106 @@ frase_control
     ;
 
 condicion
-    : expresion_logica       # ExpLogica  
+    : expresion_logica
     ;
 
 expresion_logica
-    : expresion_logica O termino_logico    # ExpLogicaO
-    | termino_logico                       # SoloTerminoLogico
+    : termino_logica (O termino_logica)*
     ;
 
-termino_logico
-    : termino_logico Y factor_logico       # TerminoLogicaY
-    | factor_logico                        # SoloFactorLogico
+termino_logica
+    : factor_logica (Y factor_logica)*
     ;
 
-factor_logico
-    : NO factor_logico                     # LogicaNegacion
-    | PAR_IZQ condicion PAR_DER            # CondicionParentesis
-    | comparacion                          # LogicaComparacion
+factor_logica
+    : NO factor_logica
+    | expresion_relacional
     ;
 
-comparacion
-    : expresion op=(IGUAL_IGUAL | DISTINTO | MENOR | MAYOR) expresion
+expresion_relacional
+    : expresion (IGUAL_QUE | DISTINTO_QUE | MENOR_QUE | MENOR_IGUAL | MAYOR_QUE | MAYOR_IGUAL) expresion
     ;
 
 expresion
-    : expresion op=(MAS | MENOS) expresion   # ArithAddSub
-    | termino                                # SoloTerminoArith
+    : expresion (MAS | MENOS) termino
+    | termino
     ;
 
 termino
-    : termino op=(POR | DIVIDIDO) termino    # ArithMulDiv
-    | factor                                 # SoloFactorArith
+    : termino (MULT | DIV) factor
+    | factor
     ;
 
 factor
-    : PAR_IZQ expresion PAR_DER              # ExpresionParentesis
-    | ID                                     # Variable
-    | MENOS factor                           # ValorNegativo
-    | NUMERO                                 # ValorNumerico
-    | CADENA_LITERAL                         # ValorCadena
+    : ID
+    | NUMERO
+    | TEXTO
+    | TRUE
+    | FALSE
+    | PAR_IZQ expresion PAR_DER
     ;
 
 
-// =================================================================
-// REGLAS DEL LEXER (Léxico - En MAYÚSCULAS)
-// =================================================================
+// ============ REGLAS DEL LEXER (Léxico) ============
 
-// 1. TOKENS DE FRASES DE CONTROL (Prioridad Máxima sobre ID)
-INTENTO_HORARIO : 'Intento Fuera De Horario' ;
-BLOQUEO_TARJETA : 'Bloqueo De Tarjeta' ;
-EXCEDE_LIMITES  : 'Excede Limite De Intentos' ;
-CUENTA_INACTIVA : 'Cuenta Inactiva' ;
-
-// 2. Palabras Clave de estructura general
+// Palabras reservadas del Programa
 PROGRAMA     : 'Programa' ;
-FIN_PROGRAMA : 'FinPrograma' ;
-VARIABLES    : 'Variables' ;
 INICIO       : 'Inicio' ;
 FIN          : 'Fin' ;
-SI           : 'Si' ;
-ENTONCES     : 'Entonces' ;
-SINO         : 'Sino' ;
-FIN_SI       : 'FinSi' ;
+FIN_PROGRAMA : 'FinPrograma' ;
+VARIABLES    : 'Variables' ;
 
-// 3. Palabras Clave de Tipos de Datos
+// Tipos de datos
 ENTERO       : 'Entero' ;
 REAL         : 'Real' ;
 CADENA       : 'Cadena' ;
 BOOLEANO     : 'Booleano' ;
 
-// 4. Operadores Lógicos
-Y  : 'Y' ;
-O  : 'O' ;
-NO : 'No' ;
+// Estructuras de control
+SI           : 'Si' ;
+ENTONCES     : 'Entonces' ;
+SINO         : 'Sino' ;
+FIN_SI       : 'FinSi' ;
 
-// 5. Operadores de Comparación y Símbolos aritméticos/puntuación
-IGUAL_IGUAL : '==' ;
-DISTINTO    : '!=' ;
-MENOR       : '<' ;
-MAYOR       : '>' ;
-IGUAL       : '=' ;
-PUNTO_COMA  : ';' ;
-COMA        : ',' ;
-PAR_IZQ     : '(' ;
-PAR_DER     : ')' ;
-MAS         : '+' ;
-MENOS       : '-' ;
-POR         : '*' ;
-DIVIDIDO    : '/' ;
+// NUEVO TOKEN: Comando para ejecutar la acción de salida
+MOSTRAR      : 'Mostrar' | 'Escribir' ; // <-- NUEVA AGREGACIÓN
 
-// 6. Identificadores y literales (Ubicados al final para menor prioridad)
-ID : [a-zA-Z] [a-zA-Z0-9_]* ;
-NUMERO : [0-9]+ ('.' [0-9]+)? ;
-CADENA_LITERAL : '"' ~['"\r\n]* '"' ;
+// Palabras reservadas lógicas
+O            : 'O' ;
+Y            : 'Y' ;
+NO           : 'No' ;
+TRUE         : 'Verdadero' ;
+FALSE        : 'Falso' ;
 
-// Ignorar espacios, tabulaciones y saltos de línea
-WS : [ \t\r\n]+ -> skip ;
+// TOKENS ÚNICOS: Frases de control unificadas para evitar conflictos en el Lexer
+INTENTO_HORARIO : 'Intento Fuera De Horario' ;
+BLOQUEO_TARJETA : 'Bloqueo De Tarjeta' ;
+EXCEDE_LIMITES  : 'Excede Limite De Intentos' ;
+CUENTA_INACTIVA : 'Cuenta Inactiva' ;
+
+// Operadores y signos
+IGUAL        : '=' ;
+MAS          : '+' ;
+MENOS        : '-' ;
+MULT         : '*' ;
+DIV          : '/' ;
+PUNTO_COMA   : ';' ;
+COMA         : ',' ;
+PAR_IZQ      : '(' ;
+PAR_DER      : ')' ;
+
+// Operadores relacionales
+IGUAL_QUE    : '==' ;
+DISTINTO_QUE : '!=' ;
+MENOR_QUE    : '<' ;
+MENOR_IGUAL  : '<=' ;
+MAYOR_QUE    : '>' ;
+MAYOR_IGUAL  : '>=' ;
+
+// Literales y Variables
+ID           : [a-zA-Z_][a-zA-Z0-9_]* ;
+NUMERO       : [0-9]+('.'[0-9]+)? ;
+TEXTO        : '"' (~['"\r\n])* '"' ;
+
+// Ignorar espacios en blanco, tabulaciones y saltos de línea
+WS           : [ \t\r\n]+ -> skip ;

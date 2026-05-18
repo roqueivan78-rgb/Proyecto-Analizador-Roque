@@ -1,5 +1,8 @@
-Programa prueba
+Programa Basico
+Variables
+Entero 
 Inicio
-a=10;
+x = 10;
+Mostrar(x);
 Fin
 FinPrograma
