@@ -1,0 +1,5 @@
+Programa prueba
+Inicio
+a=10;
+Fin
+FinPrograma
